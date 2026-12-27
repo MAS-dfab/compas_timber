@@ -422,51 +422,7 @@ classDiagram
          +SUPPORTED_TOPOLOGY = TOPO_T
       }
 
-      class TRotationalTenonMortiseJoint {
-         +SUPPORTED_TOPOLOGY = TOPO_T
-         +start_y : float
-         +start_depth : float
-         +rotation : float
-         +length : float
-         +width : float
-         +height : float
-         +tenon_shape : str
-         +shape_radius : float
-         +rotation_radius : float
-         +axis_offset : float
-         +taper_angle : float
-         +end_mill : str
-         +tool_angle : float
-         +tool_diameter : float
-         +flip_axis : bool
-         +features : list
-         +main_beam : Beam
-         +cross_beam : Beam
-         +rotation_axis : Line
-         +start_width : float
-         +release_angle : float
-         +return_angle : float
-      }
 
-      class XRotationalLapJoint {
-         +SUPPORTED_TOPOLOGY = TOPO_X
-         +rotation_radius : float
-         +angle : float
-         +cut_plane_bias : float
-         +flip_lap_side : bool
-         +flip_axis : bool
-         +section : list
-         +taper_angle : float
-         +extended : bool
-         +segments : list
-         +keep_angles : bool
-         +features : list
-         +male_beam : Beam
-         +female_beam : Beam
-         +female_lap_side_index : int
-         +rotation_axis : Line
-         +release_angle : float
-      }
 
       class ISimpleScarf {
          +SUPPORTED_TOPOLOGY = TOPO_I
@@ -578,8 +534,6 @@ classDiagram
       MortiseTenonJoint <|-- TTenonMortiseJoint
       MortiseTenonJoint <|-- LTenonMortiseJoint
       MortiseTenonJoint <|-- TOliGinaJoint
-      Joint <|-- TRotationalTenonMortiseJoint
-      Joint <|-- XRotationalLapJoint
       Joint <|-- ISimpleScarf
       Joint <|-- XNotchJoint
       Joint <|-- PlateJoint
