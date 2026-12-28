@@ -11,6 +11,8 @@ from compas_brep import Brep
 from compas_brep import NurbsSurface
 from compas_brep.errors import BrepError
 
+from compas_timber.errors import FeatureApplicationError
+from compas_timber.geometry import brep_difference_largest
 from compas_timber.geometry import brep_from_extruded_face
 
 from .btlx import AttributeSpec
@@ -224,6 +226,58 @@ class FreeSurface(ParametricProcessing):
         """Construct this processing from a surface and an element, see :meth:`from_surface_and_element`."""
         return cls.from_surface_and_element(surface, element, **kwargs)
 
+    def apply(self, geometry, element):
+        """Cuts the element's geometry down to the surface, see :meth:`ParametricProcessing.apply`.
+
+        Parameters
+        ----------
+        geometry : :class:`~compas_brep.Brep`
+            The element's geometry, in the element's local coordinates.
+        element : :class:`~compas_timber.base.TimberElement`
+            The element this processing is applied to.
+
+        Raises
+        ------
+        :class:`~compas_timber.errors.FeatureApplicationError`
+            If the volume cannot be generated or subtracted, or if the result is not cut along the surface.
+
+        Returns
+        -------
+        :class:`~compas_brep.Brep`
+            The resulting geometry.
+
+        """
+        result = super(FreeSurface, self).apply(geometry, element)
+        if self._is_cut(geometry, result, element):
+            return result
+        try:  # flat pieces are less exact, but the geometry kernel does not lose them
+            volume = self._flat_volume(element).transformed(element.transformation_to_local())
+            result = brep_difference_largest(geometry, volume)
+        except Exception as ex:
+            raise FeatureApplicationError(None, geometry.transformed(element.modeltransformation), "Failed to subtract the FreeSurface volume: {}".format(ex))
+        if not self._is_cut(geometry, result, element):
+            message = "{} could not be cut. Try a slightly different size.".format(self.name if self.name != type(self).__name__ else "The surface")
+            raise FeatureApplicationError(None, geometry.transformed(element.modeltransformation), message)
+        return result
+
+    def _is_cut(self, before, after, element):
+        """Whether there is no wood left right above the surface, and still some right below it, looking at a few of its points.
+        The geometry kernel sometimes leaves a cut out, or takes the wrong side away, without an error."""
+        surface = self.surface.to_surface()
+        to_local = element.transformation_to_local() * Transformation.from_frame(element.ref_sides[self.ref_side_index])
+        gap = 0.01 * min(element.width, element.height)
+        (u0, u1), (v0, v1) = [(knots[degree], knots[-degree - 1]) for knots, degree in ((surface.knotvector_u, surface.degree_u), (surface.knotvector_v, surface.degree_v))]
+        sides = []
+        for u in (0.1, 0.3, 0.5, 0.7, 0.9):
+            for v in (0.2, 0.5, 0.8):
+                u_v = u0 + (u1 - u0) * u, v0 + (v1 - v0) * v
+                normal = surface.normal_at(*u_v)
+                offset = Vector(*normal) * math.copysign(gap, normal[2])
+                sides.append([Point(*(surface.point_at(*u_v) + side)).transformed(to_local) for side in (offset, offset * -1.0)])
+        if any(after.contains(above) for above, _ in sides):
+            return False
+        return any(after.contains(below) for _, below in sides) or not any(before.contains(above) and before.contains(below) for above, below in sides)
+
     def volumes_from_params_and_element(self, element):
         """The volume between the surface and the reference side, within the outline of the surface.
 
@@ -244,17 +298,23 @@ class FreeSurface(ParametricProcessing):
             The volumes, in model coordinates.
 
         """
+        try:
+            volume = brep_from_extruded_face(Brep.from_surface(self.surface.to_surface()), Vector(0.0, 0.0, self._volume_height(element)))
+        except (TypeError, NotImplementedError, ValueError, RuntimeError, AttributeError, BrepError):
+            return [self._flat_volume(element)]
+        return [volume.transformed(Transformation.from_frame(element.ref_sides[self.ref_side_index]))]
+
+    def _volume_height(self, element):
         # as high as it takes to clear the reference side, and not the element's length as well: a sliver metres high over
         # a cut a few centimetres deep makes OpenCASCADE's booleans fail, or leave a solid which is not valid
-        height = max(element.width, element.height) + max(abs(point.z) for point in self.surface.points)
-        surface = self.surface.to_surface()
-        try:
-            volume = brep_from_extruded_face(Brep.from_surface(surface), Vector(0.0, 0.0, height))
-        except (TypeError, NotImplementedError, ValueError, RuntimeError, AttributeError, BrepError):
-            volume = _tessellated_volume(surface, max(point.z for point in self.surface.points) + height, self.TESSELLATION_COUNT)
-            if TOL.is_negative(volume.volume):
-                volume.flip()
-        return [volume.transformed(Transformation.from_frame(element.ref_sides[self.ref_side_index]))]
+        return max(element.width, element.height) + max(abs(point.z) for point in self.surface.points)
+
+    def _flat_volume(self, element):
+        top = max(point.z for point in self.surface.points) + self._volume_height(element)
+        volume = _tessellated_volume(self.surface.to_surface(), top, self.TESSELLATION_COUNT)
+        if TOL.is_negative(volume.volume):
+            volume.flip()
+        return volume.transformed(Transformation.from_frame(element.ref_sides[self.ref_side_index]))
 
 
 def _tessellated_volume(surface, top, count):

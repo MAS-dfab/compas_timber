@@ -19,6 +19,7 @@ from .t_step_joint import TStepJoint
 from .t_birdsmouth import TBirdsmouthJoint
 from .t_lap import TLapJoint
 from .x_lap import XLapJoint
+from .rotational_lap import RotationalLapJoint
 from .x_notch import XNotchJoint
 from .t_dovetail import TDovetailJoint
 from .mortise_tenon import MortiseTenonJoint
@@ -60,6 +61,7 @@ __all__ = [
     "TBirdsmouthJoint",
     "LMiterJoint",
     "XLapJoint",
+    "RotationalLapJoint",
     "XNotchJoint",
     "TLapJoint",
     "LLapJoint",

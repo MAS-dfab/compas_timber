@@ -526,6 +526,7 @@ classDiagram
       LapJoint <|-- TLapJoint
       LapJoint <|-- LLapJoint
       LapJoint <|-- XLapJoint
+      LapJoint <|-- RotationalLapJoint
       LapJoint <|-- LFrenchRidgeLapJoint
       Joint <|-- BallNodeJoint
       Joint <|-- TDovetailJoint

@@ -94,6 +94,7 @@ See also:
 - `TButtJoint`
 - `LMiterJoint`
 - `XLapJoint`
+- `RotationalLapJoint`
 - `TBirdsmouthJoint`
 - `TStepJoint`
 - `LFrenchRidgeLapJoint`

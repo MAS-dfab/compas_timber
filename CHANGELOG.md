@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * JSON and protobuf data containing fasteners saved with 3.0.0 is not compatible and must be recreated.
 
 ### Added
+* Added `RotationalLapJoint`, a lap which goes together by turning and is held by a hook. It is a base for joints with a section of their own.
+* `FreeSurface` now checks its own cut. If the geometry kernel leaves it out, the cut is made in flat pieces, or a `FeatureApplicationError` is raised.
 * Added a minimal example of each new BTLx processing to `examples/fabrication` and the page BTLx Processings to the docs.
 * Added the remaining processings of BTLx 2.3 to `compas_timber.fabrication`: `RidgeValleyCut`, `SawCut`, `TriangleCut`, `Chamfer`, `Planing`, `Sphere`, `Marking`, `HipValleyRafterNotch`, `LogHouseHalfLap`, `LogHouseJoint`, `LogHouseFront`, `House`, `HouseMortise`, `JapaneseTenon`, `JapaneseMortise`, `ScarfJoint`, `Dovetail`, `TyroleanDovetail`, `ProfileFront`, `ProfileCambered`, `RoundArch`, `ProfileHead`, `SawContour`, `MillContour`, `NailContour`, `CrampContour`, `ScrewContour`, `PenContour`, `GlueArea`, `PlaningArea`, `PlasterArea`, `InsulationArea`, `LockoutArea`, `FreeSurface`, `PatternContour`, `ProcessingGroup`, `Connector` and `Variant`.
 * Added `ParametricProcessing`, a base class which derives validated properties, `__init__`, `__data__`, `scale()` and `apply()` of a processing from its `ATTRIBUTE_MAP`.

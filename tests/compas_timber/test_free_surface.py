@@ -15,9 +15,11 @@ from compas_brep import NurbsSurface
 
 from compas_timber.btlx import BTLxReader
 from compas_timber.elements import Beam
+from compas_timber.errors import FeatureApplicationError
 from compas_timber.fabrication import BTLxWriter
 from compas_timber.fabrication import FreeSurface
 from compas_timber.fabrication import NurbsPatch
+from compas_timber.fabrication.btlx import ParametricProcessing
 from compas_timber.model import TimberModel
 
 RADIUS = 50.0
@@ -137,6 +139,19 @@ def test_the_volume_is_as_high_however_long_the_element(beam, patch):
 
 
 @pytest.mark.requires_occ
+def test_a_cut_the_kernel_leaves_out_is_made_in_flat_pieces(beam, patch, monkeypatch):
+    processing = FreeSurface(surface=patch, ref_side_index=0, name="Hook wall")
+    whole = Brep.from_box(beam.blank).transformed(beam.transformation_to_local())
+    cut = processing.apply(whole, beam)
+
+    monkeypatch.setattr(ParametricProcessing, "apply", lambda self, geometry, element: geometry)
+    assert processing.apply(whole, beam).volume == pytest.approx(cut.volume, rel=1e-3)
+
+    monkeypatch.setattr("compas_timber.fabrication.free_surface.brep_difference_largest", lambda geometry, volume: geometry)
+    with pytest.raises(FeatureApplicationError, match="Hook wall could not be cut"):
+        processing.apply(whole, beam)
+
+
 def test_the_volume_of_what_is_left_is_only_asked_for_where_there_are_several_pieces(beam, patch, monkeypatch):
     # in Rhino it takes longer than the cut itself
     from compas_timber import geometry
@@ -153,6 +168,7 @@ def test_the_volume_of_what_is_left_is_only_asked_for_where_there_are_several_pi
             return self._volume
 
     processing = FreeSurface(surface=patch, ref_side_index=0)
+    monkeypatch.setattr(processing, "_is_cut", lambda *_: True)
     only, small, large = Piece(1.0), Piece(2.0), Piece(3.0)
 
     monkeypatch.setattr(geometry, "brep_difference", lambda brep_a, brep_b: [only])
