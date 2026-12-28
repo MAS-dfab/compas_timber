@@ -268,8 +268,8 @@ class FreeSurface(ParametricProcessing):
         gap = 0.01 * min(element.width, element.height)
         (u0, u1), (v0, v1) = [(knots[degree], knots[-degree - 1]) for knots, degree in ((surface.knotvector_u, surface.degree_u), (surface.knotvector_v, surface.degree_v))]
         sides = []
-        for u in (0.1, 0.3, 0.5, 0.7, 0.9):
-            for v in (0.2, 0.5, 0.8):
+        for u in (0.1, 0.3, 0.5, 0.7):
+            for v in (0.25, 0.75):
                 u_v = u0 + (u1 - u0) * u, v0 + (v1 - v0) * v
                 normal = surface.normal_at(*u_v)
                 offset = Vector(*normal) * math.copysign(gap, normal[2])

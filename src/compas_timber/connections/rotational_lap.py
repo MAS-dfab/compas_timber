@@ -22,7 +22,15 @@ from .lap_joint import LapJoint
 from .solver import JointTopology
 from .utilities import are_beams_aligned_with_cross_vector
 
-RECTANGLE = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+# the sections of Anja's rotational laps, their slanted sides made for a 15 degree dovetail cutter
+SECTIONS = {
+    "rectangle": [[0, 0], [1, 0], [1, 1], [0, 1]],
+    "chevron": [[1, 0], [0.866, 0.5], [1, 1], [0.134, 1], [0, 0.5], [0.134, 0]],
+    "arrow": [[0, 0], [0.866, 0], [1, 0.5], [0.866, 1], [0, 1]],
+    "swallowtail": [[0, 0], [1, 0], [1, 1], [0, 1], [0.134, 0.5]],
+    "hexagon": [[0.134, 0], [0.866, 0], [1, 0.5], [0.866, 1], [0.134, 1], [0, 0.5]],
+    "parallelogram": [[0, 0], [0.732, 0], [1, 1], [0.268, 1]],
+}
 
 
 class RotationalLapJoint(LapJoint):
@@ -48,10 +56,11 @@ class RotationalLapJoint(LapJoint):
         The beam which is turned into the joint.
     cross_beam : :class:`~compas_timber.elements.Beam`
         The beam with the hook.
-    section : list of :class:`~compas.geometry.Point` or :class:`~compas.geometry.Polyline`, optional
-        The shape of the lap, a closed polygon of which X and Y are used. X runs along the floor, from the outer wall to the hook, and
+    section : str or list of :class:`~compas.geometry.Point` or :class:`~compas.geometry.Polyline`, optional
+        The shape of the lap: "rectangle", "chevron", "arrow", "swallowtail", "hexagon" or "parallelogram", or a closed polygon of your
+        own, of which X and Y are used. X runs along the floor, from the outer wall to the hook, and
         Y across `cross_beam`. It is scaled to the width of `cross_beam` and keeps its angles; only the distance between its two long
-        sides follows from the floor. Each long side can have one corner, both at the same Y. Default is a rectangle.
+        sides follows from the floor. Each long side can have one corner, both at the same Y. Default is "rectangle".
     rotation_radius : float, optional
         The distance from the middle of `main_beam` to the line it turns about. Default is the width of `main_beam`.
     taper_angle : float, optional
@@ -102,7 +111,7 @@ class RotationalLapJoint(LapJoint):
         self,
         main_beam=None,
         cross_beam=None,
-        section=None,
+        section="rectangle",
         rotation_radius=None,
         taper_angle=2.0,
         floor_angle=15.0,
@@ -135,9 +144,18 @@ class RotationalLapJoint(LapJoint):
 
     @section.setter
     def section(self, value):
-        points = [[float(point[0]), float(point[1])] for point in (RECTANGLE if value is None else value)]
-        self._section = points[:-1] if points[0] == points[-1] else points
-        _long_sides(self._section)  # raises a ValueError for a section the joint can't be made with
+        if isinstance(value, str):
+            if value not in SECTIONS:
+                raise ValueError("There is no section {!r}. There are {}, or give the points of your own.".format(value, ", ".join(SECTIONS)))
+        else:
+            value = [[float(point[0]), float(point[1])] for point in value]
+            value = value[:-1] if value[0] == value[-1] else value
+        self._section = value
+        _long_sides(self._section_points)  # raises a ValueError for a section the joint can't be made with
+
+    @property
+    def _section_points(self):
+        return SECTIONS[self.section] if isinstance(self.section, str) else self.section
 
     @property
     def rotation_axis(self):
@@ -251,7 +269,7 @@ class RotationalLapJoint(LapJoint):
         outer = self._centre_and_radius(floor, axis, axis + half, -1.0)
         width = self._cross_width
         walls = ([], [])
-        for y, from_outer, from_hook in _long_sides(self.section):
+        for y, from_outer, from_hook in _long_sides(self._section_points):
             near, far = _on_floor(floor, hook[0], hook[1] + from_hook * width), _on_floor(floor, outer[0], outer[1] - from_outer * width)
             if near is None or far is None or near.x - far.x < self.MARGIN * width:
                 self._fail("There is no wood left between the hook and the outer wall. Draw the long sides of the section less deep, or make rotation_radius larger.")

@@ -8,15 +8,11 @@ from compas.geometry import Vector
 from compas_brep import Brep
 
 from compas_timber.connections import RotationalLapJoint
+from compas_timber.connections.rotational_lap import SECTIONS
 from compas_timber.elements import Beam
 from compas_timber.model import TimberModel
 
-RECTANGLE = [[0, 0], [1, 0], [1, 1], [0, 1]]
 CHEVRON = [[1, 0], [0.87, 0.5], [1, 1], [0.13, 1], [0, 0.5], [0.13, 0]]
-ARROW = [[0, 0], [0.87, 0], [1, 0.5], [0.87, 1], [0, 1]]
-SWALLOWTAIL = [[0, 0], [1, 0], [1, 1], [0, 1], [0.13, 0.5]]
-HEXAGON = [[0.13, 0], [0.87, 0], [1, 0.5], [0.87, 1], [0.13, 1], [0, 0.5]]
-PARALLELOGRAM = [[0, 0], [0.74, 0], [1, 1], [0.26, 1]]
 
 
 def build(direction=(0, 1, 0), z_vector=(0, 0, 1), **kwargs):
@@ -34,7 +30,7 @@ def overlap(a, b):
     return sum(abs(piece.volume) for piece in Brep.from_boolean_intersection(a, b))
 
 
-@pytest.mark.parametrize("section", [RECTANGLE, CHEVRON, ARROW, SWALLOWTAIL, HEXAGON, PARALLELOGRAM])
+@pytest.mark.parametrize("section", [*SECTIONS, CHEVRON])
 def test_main_beam_fits_into_cross_beam_and_turns_out(section):
     _, joint, main, cross, errors = build(section=section)
 
@@ -93,6 +89,7 @@ def test_what_can_not_be_made_is_said(kwargs, reason):
         [[0, 0], [1, 0], [0.9, 0.3], [1, 1], [0, 1], [0.1, 0.6]],  # corners at different places
         [[0, 0], [1, 0], [0.5, 1]],  # ends in a point
         [[0, 0], [1, 0]],
+        "star",
     ],
 )
 def test_sections_it_can_not_be_made_with(section):
