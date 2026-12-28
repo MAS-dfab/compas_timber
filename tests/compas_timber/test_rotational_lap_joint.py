@@ -8,11 +8,14 @@ from compas.geometry import Vector
 from compas_brep import Brep
 
 from compas_timber.connections import RotationalLapJoint
-from compas_timber.connections.rotational_lap import SECTIONS
 from compas_timber.elements import Beam
 from compas_timber.model import TimberModel
 
-CHEVRON = [[1, 0], [0.87, 0.5], [1, 1], [0.13, 1], [0, 0.5], [0.13, 0]]
+CHEVRON = [[1, 0], [0.866, 0.5], [1, 1], [0.134, 1], [0, 0.5], [0.134, 0]]
+ARROW = [[0, 0], [0.866, 0], [1, 0.5], [0.866, 1], [0, 1]]
+SWALLOWTAIL = [[0, 0], [1, 0], [1, 1], [0, 1], [0.134, 0.5]]
+HEXAGON = [[0.134, 0], [0.866, 0], [1, 0.5], [0.866, 1], [0.134, 1], [0, 0.5]]
+PARALLELOGRAM = [[0, 0], [0.732, 0], [1, 1], [0.268, 1]]
 
 
 def build(direction=(0, 1, 0), z_vector=(0, 0, 1), **kwargs):
@@ -30,7 +33,7 @@ def overlap(a, b):
     return sum(abs(piece.volume) for piece in Brep.from_boolean_intersection(a, b))
 
 
-@pytest.mark.parametrize("section", [*SECTIONS, CHEVRON])
+@pytest.mark.parametrize("section", [None, CHEVRON, ARROW, SWALLOWTAIL, HEXAGON, PARALLELOGRAM])
 def test_main_beam_fits_into_cross_beam_and_turns_out(section):
     _, joint, main, cross, errors = build(section=section)
 
